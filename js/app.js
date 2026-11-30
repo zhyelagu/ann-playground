@@ -199,6 +199,7 @@
       if (state.net.epoch >= state.epochs) { finish(); return; }
       state.net.trainEpoch(d.Xtrain, d.ytrain, state.batch);
       if (state.compareOn) state.netCompare.trainEpoch(d.Xtrain, d.ytrain, state.batch);
+      if (state.net.diverged) { finish('발산 — 학습률을 낮추세요'); return; }
     }
 
     updateStats();
@@ -217,7 +218,7 @@
 
   function start() {
     if (state.running) return;
-    if (state.net.epoch >= state.epochs) rebuildAll();
+    if (state.net.epoch >= state.epochs || state.net.diverged) rebuildAll();
     state.running = true;
     state.t0 = performance.now();
     state.e0 = state.net.epoch;
@@ -233,11 +234,11 @@
     UI.run.textContent = '▶ 학습 시작';
   }
 
-  function finish() {
+  function finish(msg = '완료') {
     stop();
     updateStats();
     drawAll();
-    setState('완료');
+    setState(msg);
   }
 
   const setState = s => { UI.sState.textContent = s; };
@@ -252,27 +253,36 @@
   /* ---------------------------------------------------------
      상단 수치 + 수치 보기
      --------------------------------------------------------- */
+  // 발산해서 NaN·Infinity가 된 값은 숫자 대신 —로 보인다
+  const num = (v, f) => (Number.isFinite(v) ? f(v) : '—');
+
   function updateStats() {
     const net = state.net, d = state.data;
     UI.sEpoch.textContent = net.epoch;
 
     const h = net.history;
     if (h.loss.length) {
-      UI.sLoss.textContent = h.loss[h.loss.length - 1].toFixed(4);
-      UI.sAcc.textContent  = (h.accuracy[h.accuracy.length - 1] * 100).toFixed(1) + '%';
-      UI.sTest.textContent = (net.evaluate(d.Xtest, d.ytest).accuracy * 100).toFixed(1) + '%';
+      UI.sLoss.textContent = num(h.loss[h.loss.length - 1], v => v.toFixed(4));
+      UI.sAcc.textContent  = num(h.accuracy[h.accuracy.length - 1], v => (v * 100).toFixed(1) + '%');
+      UI.sTest.textContent = num(net.evaluate(d.Xtest, d.ytest).accuracy, v => (v * 100).toFixed(1) + '%');
     } else {
       UI.sLoss.textContent = UI.sAcc.textContent = UI.sTest.textContent = '—';
     }
 
     if (net.lastGradients) {
       const names = net.layerNames();
-      const g1 = net.lastGradients, g2 = state.netCompare.lastGradients || [];
-      let out = `층        ${net.activation.padEnd(10)} ${state.netCompare.activation}\n`;
+      const g1 = net.lastGradients;
+      const g2 = state.compareOn ? (state.netCompare.lastGradients || []) : null;
+      const ex = v => num(v, x => x.toExponential(2));
+      let out = `층        ${net.activation.padEnd(10)} ${g2 ? state.netCompare.activation : ''}\n`;
       for (let i = 0; i < g1.length; i++) {
-        out += `${names[i].padEnd(9)} ${g1[i].toExponential(2).padEnd(10)} ${(g2[i] ?? 0).toExponential(2)}\n`;
+        out += `${names[i].padEnd(9)} ${ex(g1[i]).padEnd(10)} ${g2 ? ex(g2[i]) : ''}\n`;
       }
-      out += `\n출력층 / 첫 층 = ${(g1[g1.length - 1] / Math.max(g1[0], 1e-300)).toExponential(2)} 배`;
+      out += `\n출력층 / 첫 층 = ${ex(g1[g1.length - 1] / Math.max(g1[0], 1e-300))} 배`;
+      if (net.diverged) {
+        out += '\n\n학습률이 너무 커서 가중치가 무한대로 발산했습니다.'
+             + '\n이 시점 이후의 값은 의미가 없어 학습을 멈췄습니다.';
+      }
       UI.debug.textContent = out;
     }
   }

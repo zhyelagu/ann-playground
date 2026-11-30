@@ -164,6 +164,7 @@
       };
       this.lastActivations = null;   // Activation 분포 패널용
       this.lastGradients   = null;   // Gradient Magnitude 패널용
+      this.diverged        = false;  // 가중치가 무한대로 튄 뒤로는 값이 의미 없다
       return this;
     }
 
@@ -300,6 +301,8 @@
       this.history.accuracy.push(accuracy);
       this.history.gradPerLayer.push(gradMag);
       this.lastGradients = gradMag;
+      // 학습률이 지나치게 크면 가중치가 무한대로 커져 계산이 NaN이 된다
+      if (!Number.isFinite(loss) || gradMag.some(g => !Number.isFinite(g))) this.diverged = true;
 
       return { loss, accuracy, gradMag };
     }

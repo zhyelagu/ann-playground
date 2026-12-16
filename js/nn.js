@@ -326,6 +326,25 @@
       return { loss: loss / p.length, accuracy: correct / p.length };
     }
 
+    /** 혼동행렬과 임상 지표. 1을 양성으로, 판정 기준은 evaluate()와 같은 0.5 */
+    confusion(X, y, threshold = 0.5) {
+      const p = this.predict(X);
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      for (let i = 0; i < p.length; i++) {
+        const pred = p[i] >= threshold ? 1 : 0;
+        if (pred === 1) { if (y[i] === 1) tp++; else fp++; }
+        else            { if (y[i] === 1) fn++; else tn++; }
+      }
+      const div = (a, b) => (b ? a / b : NaN);
+      return {
+        tp, fp, fn, tn,
+        sensitivity: div(tp, tp + fn),
+        specificity: div(tn, tn + fp),
+        ppv: div(tp, tp + fp),
+        npv: div(tn, tn + fn)
+      };
+    }
+
     /** 결정 경계용 격자 예측 → res×res 확률 행렬 */
     decisionGrid(domain, res = 60) {
       const { min, max } = domain;

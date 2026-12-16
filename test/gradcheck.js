@@ -197,5 +197,29 @@ console.log('\n[6] Dying ReLU');
   else bad('Dying ReLU가 재현되지 않음');
 }
 
+/* -----------------------------------------------------------
+   7. 혼동행렬이 정확도와 맞물리는가
+   ----------------------------------------------------------- */
+console.log('');
+console.log('[7] 혼동행렬 · 임상 지표 (의료 데이터)');
+{
+  const ds = Data.generate('medical', {});
+  const net = new NeuralNetwork({
+    hiddenLayers: 2, neurons: 8, activation: 'tanh',
+    learningRate: 0.5, initScheme: 'xavier', seed: 11
+  });
+  for (let e = 0; e < 300; e++) net.trainEpoch(ds.Xtrain, ds.ytrain, 16);
+  const c = net.confusion(ds.Xtest, ds.ytest);
+  const n = c.tp + c.fp + c.fn + c.tn;
+  const acc = net.evaluate(ds.Xtest, ds.ytest).accuracy;
+  const pos = ds.ytest.filter(v => v === 1).length;
+  const f = v => (v * 100).toFixed(1) + '%';
+  console.log(`     TP ${c.tp}  FN ${c.fn}  FP ${c.fp}  TN ${c.tn}`);
+  console.log(`     민감도 ${f(c.sensitivity)}  특이도 ${f(c.specificity)}  PPV ${f(c.ppv)}  NPV ${f(c.npv)}`);
+  if (n === ds.ytest.length && c.tp + c.fn === pos && Math.abs((c.tp + c.tn) / n - acc) < 1e-12)
+    ok('혼동행렬 합계·양성 수·정확도가 evaluate()와 일치');
+  else bad('혼동행렬이 evaluate()와 맞지 않음');
+}
+
 console.log('\n' + (failed === 0 ? '전부 통과' : `실패 ${failed}건`));
 process.exit(failed === 0 ? 0 : 1);

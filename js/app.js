@@ -29,7 +29,7 @@
     cvGradLines:$('cvGradLines'), cvActs:$('cvActs'),
     curveToggle:$('curveToggle'), archHint:$('archHint'),
     cmpOn:$('cmpOn'), costWarn:$('costWarn'), share:$('btnShare'), realNote:$('realNote'),
-    debug:$('debug'), nav:$('nav')
+    debug:$('debug'), nav:$('nav'), cmBox:$('cmBox')
   };
 
   const MODEL_SEED = 11;      // 가중치 초기화 — 고정해야 실험이 재현된다
@@ -302,6 +302,42 @@
       net.lastGradients, state.compareOn ? cmp.lastGradients : null,
       `${net.activation} (현재)`, `${cmp.activation} (비교)`);
     Viz.gradLines(UI.cvGradLines, net.history, names, state.epochs);
+    renderConfusion();
+  }
+
+  /** 혼동행렬 · 임상 지표 (Test 데이터). 정확도만으로는 안 보이는 FN·FP를 나눠 본다 */
+  function renderConfusion() {
+    const net = state.net, d = state.data;
+    if (!UI.cmBox) return;
+    if (!net || !d || net.epoch === 0) {
+      UI.cmBox.innerHTML = '<p class="hint">학습을 시작하면 표시됩니다.</p>';
+      return;
+    }
+    const c = net.confusion(d.Xtest, d.ytest);
+    const real = Data.isReal(state.dataset);
+    const pos = real ? '악성' : 'Class 1';
+    const neg = real ? '악성 아님' : 'Class 0';
+    const total = c.tp + c.fp + c.fn + c.tn;
+    const pct = v => (Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : '—');
+    UI.cmBox.innerHTML = `
+      <table class="cm">
+        <tr><th></th><th>예측: ${pos}</th><th>예측: ${neg}</th></tr>
+        <tr><th>실제: ${pos}</th><td class="ok">${c.tp}<small>TP</small></td><td class="ng">${c.fn}<small>FN · 놓친 경우</small></td></tr>
+        <tr><th>실제: ${neg}</th><td class="ng">${c.fp}<small>FP · 잘못 부른 경우</small></td><td class="ok">${c.tn}<small>TN</small></td></tr>
+      </table>
+      <div class="cm-metrics">
+        <table class="res">
+          <thead><tr><th>지표</th><th>값</th><th>계산</th><th>뜻</th></tr></thead>
+          <tbody>
+            <tr><td>민감도</td><td>${pct(c.sensitivity)}</td><td>TP ÷ (TP+FN)</td><td>실제 ${pos}을 놓치지 않은 비율</td></tr>
+            <tr><td>특이도</td><td>${pct(c.specificity)}</td><td>TN ÷ (TN+FP)</td><td>실제 ${neg}을 맞게 거른 비율</td></tr>
+            <tr><td>양성예측도 (PPV)</td><td>${pct(c.ppv)}</td><td>TP ÷ (TP+FP)</td><td>${pos} 판정 중 실제 ${pos} 비율</td></tr>
+            <tr><td>음성예측도 (NPV)</td><td>${pct(c.npv)}</td><td>TN ÷ (TN+FN)</td><td>${neg} 판정 중 실제 ${neg} 비율</td></tr>
+            <tr><td>정확도</td><td>${pct((c.tp + c.tn) / total)}</td><td>(TP+TN) ÷ 전체</td><td>전체 중 맞힌 비율</td></tr>
+          </tbody>
+        </table>
+        <p class="hint" style="margin:8px 0 0">Test 데이터 ${total}건 중 실제 ${pos} ${c.tp + c.fn}건 (${pct((c.tp + c.fn) / total)}). PPV는 이 비율이 낮을수록 떨어집니다.</p>
+      </div>`;
   }
 
   /** 비싼 차트 — 격자/전체 데이터를 다시 순전파해야 한다 */

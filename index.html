@@ -178,6 +178,17 @@
   table.res .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   table.res .good{color:#16a34a; font-weight:600}
   table.res .bad{color:#dc2626; font-weight:600}
+  .cm-wrap{display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start}
+  table.cm{border-collapse:collapse; text-align:center; font-size:12px}
+  table.cm th,table.cm td{border:1px solid var(--line); padding:8px 16px}
+  table.cm th{color:var(--muted); font-weight:600; background:#f8fafc}
+  table.cm td{font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; min-width:92px}
+  table.cm td small{display:block; margin-top:2px; font-size:10.5px; font-weight:500; color:var(--faint)}
+  table.cm td.ok{color:#15803d}
+  table.cm td.ng{color:#b91c1c}
+  .cm-metrics{flex:1; min-width:300px}
+  .cm-metrics td:nth-child(2),.cm-metrics td:nth-child(3){white-space:nowrap}
+  .cm-metrics td:nth-child(4){text-align:left; color:var(--muted)}
 
   .concl{font-size:13px; line-height:1.7}
   .concl h3{margin:0 0 8px; font-size:13.5px}
@@ -375,6 +386,11 @@
         </div>
       </div>
 
+      <div class="panel" style="margin-top:14px">
+        <header><h2>혼동행렬 · 임상 지표</h2><span class="hint">Test 데이터 · 판정 기준 0.5</span></header>
+        <div class="cm-wrap" id="cmBox"><p class="hint">학습을 시작하면 표시됩니다.</p></div>
+      </div>
+
       <details class="panel" style="margin-top:14px">
         <summary style="cursor:pointer;font-size:13.5px;font-weight:700">수치 보기 (층별 평균 |dW|)</summary>
         <pre id="debug" style="margin:10px 0 0;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--muted);white-space:pre-wrap">학습을 시작하면 표시됩니다.</pre>
@@ -535,8 +551,11 @@
               왼쪽이 입력에 가까운 층입니다. 왼쪽으로 갈수록 급격히 작아지면 <b>Vanishing Gradient</b>입니다.</dd>
             <dt>Gradient 변화</dt><dd>학습이 진행되며 각 층의 기울기가 어떻게 변하는지 봅니다.
               수렴하면 모든 층이 함께 0으로 가므로, 비교는 <b>학습 초기 구간</b>을 봐야 합니다.</dd>
-            <dt>Activation 분포</dt><dd>값이 양 끝에 몰리면 포화입니다. Sigmoid 도함수는 최대 0.25라
-              층을 지날 때마다 기울기가 최소 4분의 1로 줄어듭니다.</dd>
+            <dt>Activation 분포</dt><dd>값이 양 끝에 몰리면 포화입니다. Sigmoid 도함수는 많아야 0.25라,
+              가중치가 크지 않으면 층을 지날 때마다 기울기가 4분의 1 이하로 줄어듭니다.</dd>
+            <dt>혼동행렬 · 임상 지표</dt><dd>Test 데이터의 예측을 실제 정답과 맞춰 본 표입니다.
+              정확도 하나로는 보이지 않는 <b>놓친 경우(FN)</b>와 <b>잘못 부른 경우(FP)</b>를 나눠 보고,
+              민감도·특이도·양성예측도(PPV)·음성예측도(NPV)를 계산합니다. PPV는 데이터의 양성 비율에 따라 달라집니다.</dd>
           </dl>
         </div>
       </div>
@@ -583,13 +602,13 @@
 
 <!-- ?v= 는 캐시 무력화용. 파일을 고치면 숫자를 올린다
      (브라우저가 옛 JS를 계속 쓰는 것을 막는다) -->
-<script src="js/rng.js?v=23"></script>
-<script src="js/medical.js?v=23"></script>
-<script src="js/data.js?v=23"></script>
-<script src="js/nn.js?v=23"></script>
-<script src="js/viz.js?v=23"></script>
-<script src="js/experiments.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
-<script src="js/exptabs.js?v=23"></script>
+<script src="js/rng.js?v=24"></script>
+<script src="js/medical.js?v=24"></script>
+<script src="js/data.js?v=24"></script>
+<script src="js/nn.js?v=24"></script>
+<script src="js/viz.js?v=24"></script>
+<script src="js/experiments.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
+<script src="js/exptabs.js?v=24"></script>
 </body>
 </html>
